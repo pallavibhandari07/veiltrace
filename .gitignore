@@ -1,0 +1,15 @@
+# Environment files (never commit secrets)
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env
+
+# Dependencies & build artifacts
+node_modules/
+frontend/dist/
+backend/coverage/
+
+# Logs & OS files
+*.log
+.DS_Store
