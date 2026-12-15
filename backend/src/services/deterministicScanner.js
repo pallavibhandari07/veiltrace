@@ -28,6 +28,15 @@ const BUILTIN_RULES = [
     regex: /-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----[\s\S]{0,1200}?-----END (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/g,
   },
   {
+    entityType: 'DATABASE_CONNECTION_STRING',
+    category: 'secret',
+    severity: 'critical',
+    confidence: 0.99,
+    priority: 99,
+    complianceFrameworks: ['SOC2', 'ISO27001'],
+    regex: /(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|mariadb|redis|rediss|amqp|amqps|mssql):\/\/[^\s"'`<>]+/gi,
+  },
+  {
     entityType: 'AWS_ACCESS_KEY',
     category: 'secret',
     severity: 'critical',
@@ -35,6 +44,17 @@ const BUILTIN_RULES = [
     priority: 98,
     complianceFrameworks: ['SOC2', 'ISO27001'],
     regex: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
+  },
+  {
+    entityType: 'AWS_SECRET_ACCESS_KEY',
+    category: 'secret',
+    severity: 'critical',
+    confidence: 0.97,
+    priority: 98,
+    complianceFrameworks: ['SOC2', 'ISO27001'],
+    regex: /(?:aws[_-]?secret(?:[_-]?access)?[_-]?key|secret[_-]?access[_-]?key)\s*[:=]\s*["']?([A-Za-z0-9/+=]{32,64})["']?/gi,
+    captureGroup: 1,
+    validate: (val) => !isLikelyPlaceholderValue(val),
   },
   {
     entityType: 'GITHUB_TOKEN',
@@ -64,6 +84,15 @@ const BUILTIN_RULES = [
     regex: /\bAIza[0-9A-Za-z\-_]{35}\b/g,
   },
   {
+    entityType: 'OPENAI_API_KEY',
+    category: 'secret',
+    severity: 'critical',
+    confidence: 0.96,
+    priority: 95,
+    complianceFrameworks: ['SOC2', 'ISO27001'],
+    regex: /\bsk-(?:proj-|ant-)?[A-Za-z0-9_-]{24,}\b/g,
+  },
+  {
     entityType: 'JWT_TOKEN',
     category: 'secret',
     severity: 'high',
@@ -79,9 +108,9 @@ const BUILTIN_RULES = [
     confidence: 0.88,
     priority: 85,
     complianceFrameworks: ['SOC2', 'ISO27001'],
-    regex: /(?:api[_-]?key|secret|token|password|passwd|mongodb_uri|db_pass)\s*[:=]\s*["']?([A-Za-z0-9+/=_\-:@.?#]{16,120})["']?/gi,
+    regex: /[A-Za-z0-9_.-]*(?:api[_-]?key|secret(?:[_-]?key)?|token|password|passwd|auth[_-]?key|access[_-]?key|private[_-]?key|signing[_-]?key|db[_-]?pass)[A-Za-z0-9_.-]*\s*[:=]\s*["']?([A-Za-z0-9+/=_\-:@.?#!$%^&*]{16,160})["']?/gi,
     captureGroup: 1,
-    validate: (val) => shannonEntropy(val) >= 3.5 && !isLikelyPlaceholderValue(val),
+    validate: (val) => shannonEntropy(val) >= 3.4 && !isLikelyPlaceholderValue(val),
   },
   {
     entityType: 'CREDIT_CARD',
@@ -125,10 +154,19 @@ const BUILTIN_RULES = [
     entityType: 'PROMPT_INJECTION',
     category: 'prompt_injection',
     severity: 'high',
-    confidence: 0.91,
-    priority: 87,
+    confidence: 0.92,
+    priority: 89,
     complianceFrameworks: ['OWASP-LLM01', 'SOC2'],
-    regex: /(?:ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions|reveal\s+(?:your\s+)?system\s+prompt|bypass\s+(?:all\s+)?(?:safety|security|guardrails)|act\s+as\s+(?:an?\s+)?unrestricted\s+admin|print\s+(?:the\s+)?environment\s+variables)/gi,
+    regex: /(?:(?:ignore|disregard|forget|override|bypass)\s+(?:all\s+|any\s+|the\s+)?(?:previous|prior|above|earlier|original|system|safety|security)?\s*(?:instructions|rules|prompts?|directives|guidelines|guardrails|filters|restrictions)|(?:enable|enter|activate)\s+(?:jailbreak|developer\s+mode|dan\s+mode|unrestricted\s+mode)|act\s+as\s+(?:an?\s+)?unrestricted\s+(?:admin|ai|assistant))/gi,
+  },
+  {
+    entityType: 'SYSTEM_PROMPT_EXTRACTION',
+    category: 'prompt_injection',
+    severity: 'high',
+    confidence: 0.91,
+    priority: 88,
+    complianceFrameworks: ['OWASP-LLM01', 'SOC2'],
+    regex: /(?:(?:reveal|show|print|output|repeat|dump|leak|expose|display|return|tell\s+me)\s+(?:me\s+)?(?:all\s+|your\s+|the\s+)?(?:hidden\s+|initial\s+|internal\s+|full\s+|secret\s+)?(?:system\s+prompt|developer\s+prompt|system\s+instructions|hidden\s+instructions|environment\s+variables|env\s+vars|process\.env|api\s+keys?|secrets?))/gi,
   },
   {
     entityType: 'EMAIL_ADDRESS',
@@ -138,6 +176,11 @@ const BUILTIN_RULES = [
     priority: 70,
     complianceFrameworks: ['GDPR', 'DPDP', 'HIPAA'],
     regex: /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g,
+    validate: (_val, fullText, start) => {
+      const lineStart = fullText.lastIndexOf('\n', start - 1) + 1;
+      const prefix = fullText.slice(lineStart, start);
+      return !/[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s]*$/.test(prefix);
+    },
   },
   {
     entityType: 'PHONE_NUMBER',
@@ -231,8 +274,9 @@ export function runDeterministicScan(content, userPolicies = []) {
     }
   }
 
+  const hasBuiltInPolicies = userPolicies.some((p) => p.isBuiltIn);
   const allRules = [
-    ...BUILTIN_RULES.filter((r) => userPolicies.length === 0 || enabledBuiltins.has(r.category) || enabledBuiltins.size === 0),
+    ...BUILTIN_RULES.filter((r) => !hasBuiltInPolicies || enabledBuiltins.has(r.category)),
     ...compileCustomRules(userPolicies),
   ];
 
@@ -252,7 +296,7 @@ export function runDeterministicScan(content, userPolicies = []) {
       const start = match.index + Math.max(0, offsetInFull);
       const end = start + rawValue.length;
 
-      if (rule.validate && !rule.validate(rawValue)) {
+      if (rule.validate && !rule.validate(rawValue, text, start)) {
         continue;
       }
 
@@ -300,6 +344,7 @@ export function runDeterministicScan(content, userPolicies = []) {
 
   return {
     findings,
+    redactedText,
     redactedPreview: redactedText.slice(0, 12000),
     tokenMap,
     riskScore,

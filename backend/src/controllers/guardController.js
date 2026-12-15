@@ -46,7 +46,7 @@ export async function inspectPrompt(req, res, next) {
     let safeModelResponse = null;
     if (runSafeModel && decision !== 'blocked') {
       safeModelResponse = await executeSafePromptWithGemini({
-        sanitizedPrompt: result.scanJob.redactedPreview || prompt,
+        sanitizedPrompt: result.redactedText || result.scanJob.redactedPreview,
       });
     }
 
@@ -55,7 +55,7 @@ export async function inspectPrompt(req, res, next) {
       data: {
         decision,
         blocked: decision === 'blocked',
-        sanitizedPrompt: result.scanJob.redactedPreview,
+        sanitizedPrompt: result.redactedText || result.scanJob.redactedPreview,
         tokenMap: result.tokenMap,
         scanJob: result.scanJob,
         findings: result.findings,

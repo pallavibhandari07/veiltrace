@@ -9,10 +9,25 @@ export function shortFingerprint(value) {
 }
 
 /**
+ * Masks database connection strings while preserving only scheme and masked host hint.
+ */
+export function maskDatabaseUri(raw) {
+  const str = String(raw || '');
+  const match = str.match(/^([a-zA-Z0-9+.-]+:\/\/)([^@]+@)?([^/?#]+)(.*)$/);
+  if (!match) return maskSensitiveValue(str);
+  const [, scheme, userInfo, host] = match;
+  const maskedHost = host.length > 6 ? `${host.slice(0, 4)}****${host.slice(-4)}` : '****';
+  return userInfo ? `${scheme}****:****@${maskedHost}/***` : `${scheme}${maskedHost}/***`;
+}
+
+/**
  * Masks sensitive tokens/PII so raw secrets are never stored in Finding documents.
  */
 export function maskSensitiveValue(raw) {
   const str = String(raw || '');
+  if (/^(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|mariadb|redis|rediss|amqp|amqps|mssql):\/\//i.test(str)) {
+    return maskDatabaseUri(str);
+  }
   if (str.length <= 4) {
     return '*'.repeat(Math.max(str.length, 4));
   }

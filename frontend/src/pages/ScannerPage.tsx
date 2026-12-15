@@ -16,10 +16,12 @@ import { formatBytes, formatEntityName } from '../utils/formatters';
 
 const buildSampleLeakPayload = () => {
   const demoAws = ['AKIA', 'IOSFODNN7REALKEY'].join('');
+  const demoAwsSecret = ['wJalrXUtnFEMI', 'K7MDENG', 'bPxRfiCYEXAMPLEKEY'].join('/');
   const demoStripe = ['sk', 'live', '9876543210abcdefABCDEF1234'].join('_');
   return [
     '# Incident export from staging-billing-worker',
     `AWS_ACCESS_KEY_ID=${demoAws}`,
+    `AWS_SECRET_ACCESS_KEY=${demoAwsSecret}`,
     `STRIPE_SECRET_KEY=${demoStripe}`,
     'CUSTOMER_EMAIL=rohan.mehta@fintech-client.in',
     'CUSTOMER_PAN=ABCDE1234F',

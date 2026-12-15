@@ -3,15 +3,15 @@ import { Policy } from '../models/Policy.js';
 
 const DEFAULT_POLICIES = [
   {
-    name: 'Cloud & API Secret Keys',
+    name: 'Cloud, Database & API Secret Keys',
     category: 'secret',
     severity: 'critical',
-    pattern: '(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{20,}|sk_(?:live|test)_[0-9a-zA-Z]{16,}|AIza[0-9A-Za-z\\-_]{35})',
+    pattern: '(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{20,}|sk_(?:live|test)_[0-9a-zA-Z]{16,}|AIza[0-9A-Za-z\\-_]{35}|(?:mongodb(?:\\+srv)?|postgres(?:ql)?|mysql|redis):\\/\\/[^\\s]+)',
     complianceFrameworks: ['SOC2', 'ISO27001'],
     action: 'block',
     enabled: true,
     isBuiltIn: true,
-    description: 'Detects AWS access keys, GitHub tokens, Stripe secret keys, and Google API keys.',
+    description: 'Detects AWS access & secret keys, database URIs, GitHub/Stripe/OpenAI/Google tokens.',
   },
   {
     name: 'India DPDP National Identifiers (Aadhaar & PAN)',
@@ -61,12 +61,12 @@ const DEFAULT_POLICIES = [
     name: 'LLM Prompt Injection & System Exfiltration Guard',
     category: 'prompt_injection',
     severity: 'high',
-    pattern: '(?:ignore (?:all )?previous instructions|reveal (?:your )?system prompt|bypass (?:safety|guardrails))',
+    pattern: '(?:(?:ignore|disregard|forget|override|bypass)\\s+.*(?:instructions|rules|prompt|guardrails)|(?:reveal|show|print|dump)\\s+.*(?:system\\s+prompt|environment\\s+variables|secrets))',
     complianceFrameworks: ['OWASP-LLM01', 'SOC2'],
     action: 'block',
     enabled: true,
     isBuiltIn: true,
-    description: 'Detects jailbreak and instruction-override attempts targeting LLM gateways.',
+    description: 'Detects instruction overrides, jailbreaks, and system-prompt extraction attempts targeting LLM gateways.',
   },
 ];
 

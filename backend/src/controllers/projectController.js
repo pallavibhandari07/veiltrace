@@ -92,18 +92,20 @@ export async function updateProject(req, res, next) {
 
 export async function deleteProject(req, res, next) {
   try {
-    const totalProjects = await Project.countDocuments({ userId: req.user._id });
-    if (totalProjects <= 1) {
-      throw new AppError(400, 'Cannot delete your only remaining project');
-    }
-
-    const project = await Project.findOneAndDelete({
+    const project = await Project.findOne({
       _id: req.params.id,
       userId: req.user._id,
     });
     if (!project) {
       throw new AppError(404, 'Project not found');
     }
+
+    const totalProjects = await Project.countDocuments({ userId: req.user._id });
+    if (totalProjects <= 1) {
+      throw new AppError(400, 'Cannot delete your only remaining project');
+    }
+
+    await project.deleteOne();
 
     await Promise.all([
       ScanJob.deleteMany({ projectId: project._id, userId: req.user._id }),

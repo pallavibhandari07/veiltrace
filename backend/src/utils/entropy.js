@@ -17,15 +17,15 @@ export function shannonEntropy(input) {
 }
 
 const TEST_PLACEHOLDER_PATTERNS = [
-  /example/i,
-  /dummy/i,
+  /^example[_-]?(?:key|secret|token)?$/i,
+  /^dummy[_-]?(?:key|secret|token)?$/i,
   /placeholder/i,
-  /your[_-]?api[_-]?key/i,
+  /your[_-]?(?:api|secret|access)?[_-]?(?:key|token|password|secret)/i,
   /replace[_-]?with/i,
   /changeme/i,
-  /sample/i,
-  /^test[_-]/i,
-  /^(?:0+|1+|123456789)/,
+  /^sample[_-]?(?:key|secret|token)?$/i,
+  /^<[^>]+>$/,
+  /^(?:0+|1+|123456789)$/,
 ];
 
 export function isLikelyPlaceholderValue(value) {

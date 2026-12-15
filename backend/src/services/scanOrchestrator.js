@@ -134,6 +134,7 @@ export async function executeAndPersistScan({
     scanJob,
     findings: createdFindings,
     lineageEvent,
+    redactedText: detResult.redactedText,
     tokenMap: detResult.tokenMap,
     shouldBlock: detResult.shouldBlock,
   };
